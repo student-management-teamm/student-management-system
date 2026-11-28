@@ -1,11 +1,12 @@
-﻿namespace StudentManagementWinForms.Grades;
+﻿using System;
+using System.Windows.Forms;
+
+namespace StudentManagementWinForms.Grades;
 
 public static class GradesModule
 {
-    /// <summary>
-    /// Grades are stored in MySQL. Use InMemoryGradeRepository to test the forms without a database.
-    /// </summary>
-    public static IGradeRepository Repository { get; set; } = new MySqlGradeRepository();
+    public static IGradeRepository Repository { get; set; } =
+        new MySqlGradeRepository();
 
     public static void ShowHome(IWin32Window? owner = null)
     {
@@ -15,7 +16,7 @@ public static class GradesModule
 
     public static void ShowGradeEntry(IWin32Window? owner = null)
     {
-        if (!CanConnect(owner))
+        if (!CanManageGrades(owner))
         {
             return;
         }
@@ -26,7 +27,7 @@ public static class GradesModule
 
     public static void ShowStudentGrades(IWin32Window? owner = null)
     {
-        if (!CanConnect(owner))
+        if (!IsStudent() && !CanManageGrades(owner))
         {
             return;
         }
@@ -37,7 +38,7 @@ public static class GradesModule
 
     public static void ShowGradeFilter(IWin32Window? owner = null)
     {
-        if (!CanConnect(owner))
+        if (!CanManageGrades(owner))
         {
             return;
         }
@@ -48,6 +49,12 @@ public static class GradesModule
 
     public static void ShowGradeImport(IWin32Window? owner = null)
     {
+        if (!IsAdmin())
+        {
+            ShowAccessDenied(owner, "Only Admin could import.");
+            return;
+        }
+
         if (!CanConnect(owner))
         {
             return;
@@ -59,7 +66,7 @@ public static class GradesModule
 
     public static void ShowFinalScoreNeeded(IWin32Window? owner = null)
     {
-        if (!CanConnect(owner))
+        if (!CanManageGrades(owner))
         {
             return;
         }
@@ -70,13 +77,27 @@ public static class GradesModule
 
     public static void ShowAcademicWarning(IWin32Window? owner = null)
     {
-        if (!CanConnect(owner))
+        if (!CanManageGrades(owner))
         {
             return;
         }
 
         using FormAcademicWarning form = new(Repository);
         form.ShowDialog(owner);
+    }
+
+    private static bool CanManageGrades(IWin32Window? owner)
+    {
+        if (!IsAdmin() && !IsLecturer())
+        {
+            ShowAccessDenied(
+                owner,
+                "You do not have permission to access the grade management feature.");
+
+            return false;
+        }
+
+        return CanConnect(owner);
     }
 
     private static bool CanConnect(IWin32Window? owner)
@@ -88,11 +109,51 @@ public static class GradesModule
         }
         catch (Exception ex)
         {
-            MessageBox.Show(owner,
-                "Could not load grades from the database.\n" + ex.Message +
-                "\n\nCheck the STUDENT_DB_CONNECTION environment variable and run database/grades.sql.",
-                "Database error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(
+                owner,
+                "Unable to load grade data from the database.\n" + ex.Message +
+                "\n\nPlease check the STUDENT_DB_CONNECTION environment variable and run database/grades.sql.",
+                "Database error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+
             return false;
         }
+    }
+
+    private static bool IsAdmin()
+    {
+        return string.Equals(
+            UserSession.Role,
+            "Admin",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsLecturer()
+    {
+        return string.Equals(
+            UserSession.Role,
+            "Lecturer",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsStudent()
+    {
+        return string.Equals(
+            UserSession.Role,
+            "Student",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void ShowAccessDenied(
+        IWin32Window? owner,
+        string message)
+    {
+        MessageBox.Show(
+            owner,
+            message,
+            "No Permission",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
     }
 }

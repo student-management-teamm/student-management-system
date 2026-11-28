@@ -147,7 +147,8 @@ namespace StudentManagementWinForms
             btnCancel.ForeColor = Color.FromArgb(65, 79, 98);
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.FlatAppearance.BorderSize = 1;
-            btnCancel.FlatAppearance.BorderColor = Color.FromArgb(210, 218, 229);
+            btnCancel.FlatAppearance.BorderColor =
+                Color.FromArgb(210, 218, 229);
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Cursor = Cursors.Hand;
 
@@ -192,28 +193,42 @@ namespace StudentManagementWinForms
                     "Login",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
+            long userId = 0;
+            long? lecturerId = null;
+            string authenticatedUsername = string.Empty;
+            string role = string.Empty;
+
             try
             {
-                long userId = 0;
-                string authenticatedUsername = string.Empty;
-                string role = string.Empty;
-
-                using (MySqlConnection connection = Database.CreateConnection())
+                using (MySqlConnection connection =
+                       Database.CreateConnection())
                 {
                     connection.Open();
 
                     const string sql = @"
-                        SELECT UserId, Username, Role
-                        FROM users
-                        WHERE Username = @Username
-                          AND PasswordHash = SHA2(@Password, 256)
-                          AND IsActive = TRUE
+                        SELECT
+                            u.UserId,
+                            u.Username,
+                            u.Role,
+                            (
+                                SELECT l.LecturerID
+                                FROM lecturers l
+                                WHERE l.LecturerCode = u.Username
+                                LIMIT 1
+                            ) AS LecturerID
+                        FROM users u
+                        WHERE u.Username = @Username
+                          AND u.PasswordHash = SHA2(@Password, 256)
+                          AND u.IsActive = TRUE
                         LIMIT 1;";
 
-                    using MySqlCommand command = new MySqlCommand(sql, connection);
+                    using MySqlCommand command =
+                        new MySqlCommand(sql, connection);
+
                     command.Parameters.AddWithValue("@Username", username);
                     command.Parameters.AddWithValue("@Password", password);
 
@@ -222,8 +237,18 @@ namespace StudentManagementWinForms
                     if (reader.Read())
                     {
                         userId = reader.GetInt64("UserId");
-                        authenticatedUsername = reader.GetString("Username");
+                        authenticatedUsername =
+                            reader.GetString("Username");
                         role = reader.GetString("Role");
+
+                        int lecturerIdOrdinal =
+                            reader.GetOrdinal("LecturerID");
+
+                        if (!reader.IsDBNull(lecturerIdOrdinal))
+                        {
+                            lecturerId =
+                                reader.GetInt64(lecturerIdOrdinal);
+                        }
                     }
                 }
 
@@ -240,7 +265,29 @@ namespace StudentManagementWinForms
                     return;
                 }
 
-                UserSession.Start(userId, authenticatedUsername, role);
+                // Giảng viên phải được liên kết với hồ sơ trong bảng lecturers.
+                if (string.Equals(
+                        role,
+                        "Lecturer",
+                        StringComparison.OrdinalIgnoreCase)
+                    && lecturerId == null)
+                {
+                    MessageBox.Show(
+                        "This lecturer account is not linked to a lecturer profile.",
+                        "Login failed",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    txtPassword.Clear();
+                    txtPassword.Focus();
+                    return;
+                }
+
+                UserSession.Start(
+                    userId,
+                    authenticatedUsername,
+                    role,
+                    lecturerId);
 
                 Hide();
 
@@ -254,6 +301,13 @@ namespace StudentManagementWinForms
             }
             catch (Exception ex)
             {
+                UserSession.End();
+
+                if (!Visible && !IsDisposed)
+                {
+                    Show();
+                }
+
                 MessageBox.Show(
                     $"Could not log in:\n{ex.Message}",
                     "Database error",
@@ -269,7 +323,7 @@ namespace StudentManagementWinForms
 
         private void lblTitle_Click(object? sender, EventArgs e)
         {
-            // No action is required when the title is clicked.
+
         }
     }
 }

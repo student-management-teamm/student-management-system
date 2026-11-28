@@ -1,11 +1,6 @@
 ﻿namespace StudentManagementWinForms.Grades;
 
-/// <summary>
-/// Part 4 extension: import attendance, midterm and final scores of one class and course from
-/// the lecturer's Excel (.xlsx) or CSV grade sheet. Students are matched by student code; every
-/// row is previewed and can be corrected, left out or removed before saving, and the last
-/// import can be undone.
-/// </summary>
+
 public partial class FormGradeImport : Form
 {
     private sealed class PreviewEntry
@@ -33,17 +28,6 @@ public partial class FormGradeImport : Form
     {
         this.repository = repository;
         InitializeComponent();
-    }
-
-    private void FormGradeImport_Load(object? sender, EventArgs e)
-    {
-        loading = true;
-        cboClass.DisplayMember = nameof(ClassInfo.ClassName);
-        cboClass.DataSource = repository.GetClasses().ToList();
-        cboCourse.DisplayMember = nameof(CourseInfo.DisplayName);
-        loading = false;
-        LoadCourses();
-        UpdateButtons();
     }
 
     private ClassInfo? SelectedClass => cboClass.SelectedItem as ClassInfo;
@@ -119,7 +103,6 @@ public partial class FormGradeImport : Form
         BuildPreview();
     }
 
-    /// <summary>Matches the file rows with the scores stored for the chosen class and course.</summary>
     private void BuildPreview()
     {
         entries.Clear();
@@ -147,7 +130,6 @@ public partial class FormGradeImport : Form
             .GroupBy(g => g.StudentCode, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Works out what saving this row would change (sets Updated, or null when nothing to save).</summary>
     private void Evaluate(PreviewEntry entry)
     {
         entry.Updated = null;
@@ -256,9 +238,9 @@ public partial class FormGradeImport : Form
 
     private void UpdateButtons()
     {
-        btnImport.Enabled = PendingChanges().Count > 0;
+        btnImport.Enabled = IsAdmin && PendingChanges().Count > 0;
+        btnUndo.Enabled = IsAdmin && lastImport != null;
         btnRemoveRow.Enabled = dgvPreview.CurrentRow != null;
-        btnUndo.Enabled = lastImport != null;
     }
 
     private static string Describe(CourseGrade before, CourseGrade after)
@@ -284,7 +266,6 @@ public partial class FormGradeImport : Form
     private bool IsScoreColumn(int column) =>
         column == colAttendance.Index || column == colMidterm.Index || column == colFinal.Index;
 
-    // ----- editing in the preview -----
 
     private void dgvPreview_CellValidating(object? sender, DataGridViewCellValidatingEventArgs e)
     {
@@ -302,7 +283,6 @@ public partial class FormGradeImport : Form
 
     private void dgvPreview_CellParsing(object? sender, DataGridViewCellParsingEventArgs e)
     {
-        // Accept "8,5" as well as "8.5" (score columns hold decimals, not text).
         if (IsScoreColumn(e.ColumnIndex) && GradeRules.TryParseScore(Convert.ToString(e.Value), out decimal? score))
         {
             e.Value = score;
@@ -344,7 +324,6 @@ public partial class FormGradeImport : Form
             entry.Row.Final = score;
         }
 
-        // A corrected score clears an earlier "invalid score" error of this row.
         entry.Row.Error = "";
         Evaluate(entry);
         RefreshRow(row);
@@ -386,7 +365,6 @@ public partial class FormGradeImport : Form
         entries.Remove(entry);
         sheet?.Rows.Remove(entry.Row);
 
-        // The other copy of a duplicated student code may now be valid.
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
         foreach (PreviewEntry other in entries)
         {
@@ -396,10 +374,14 @@ public partial class FormGradeImport : Form
         RenderRows();
     }
 
-    // ----- saving and undo -----
-
     private void btnImport_Click(object? sender, EventArgs e)
     {
+        if (!IsAdmin)
+        {
+            MessageBox.Show(this, "Only administrators can import grades.",
+                "Access Denied", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
         dgvPreview.EndEdit();
         List<CourseGrade> changes = PendingChanges();
         if (SelectedCourse is not CourseInfo course || SelectedClass is not ClassInfo cls || changes.Count == 0)
@@ -436,6 +418,12 @@ public partial class FormGradeImport : Form
 
     private void btnUndo_Click(object? sender, EventArgs e)
     {
+        if (!IsAdmin)
+        {
+            MessageBox.Show(this, "Only administrators can undo a grade import.",
+                "Access Denied", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
         if (lastImport is not ImportSnapshot snapshot)
         {
             return;
@@ -450,19 +438,56 @@ public partial class FormGradeImport : Form
 
         try
         {
-            // Students who had no scores before get their row deleted again (all three scores empty).
             repository.SaveGrades(snapshot.CourseId, snapshot.Before);
+
             lastImport = null;
-            MessageBox.Show(this, "The last import was undone.", "Undo last import",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            MessageBox.Show(
+                this,
+                "The last import was undone.",
+                "Undo last import",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Could not undo the import:\n" + ex.Message, "Undo error",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(
+                this,
+                "Could not undo the import:\n" + ex.Message,
+                "Undo error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
         }
 
         BuildPreview();
+    }
+
+    private bool IsAdmin =>
+    string.Equals(UserSession.Role, "Admin", StringComparison.OrdinalIgnoreCase);
+
+    private void FormGradeImport_Load(object? sender, EventArgs e)
+    {
+        if (!IsAdmin)
+        {
+            MessageBox.Show(
+                this,
+                "Only administrators can import grades.",
+                "Access Denied",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+
+            Close();
+            return;
+        }
+
+        loading = true;
+        cboClass.DisplayMember = nameof(ClassInfo.ClassName);
+        cboClass.DataSource = repository.GetClasses().ToList();
+        cboCourse.DisplayMember = nameof(CourseInfo.DisplayName);
+        loading = false;
+
+        LoadCourses();
+        UpdateButtons();
     }
 
     private void btnClose_Click(object? sender, EventArgs e)

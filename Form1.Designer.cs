@@ -14,8 +14,6 @@
             }
             base.Dispose(disposing);
         }
-
-        private Button btnClasses;
         private Button btnGrades;
     }
 }
