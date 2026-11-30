@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Text;
 using System.Windows.Forms;
 using MySql.Data.MySqlClient;
 using StudentManagementWinForms.Data;
@@ -8,6 +10,21 @@ namespace StudentManagementWinForms
 {
     public partial class LoginForm : Form
     {
+        private int failedAttempts;
+        private bool captchaRequired;
+        private string currentCaptcha = string.Empty;
+
+        private readonly Panel brandPanel = new Panel();
+        private readonly Panel loginPanel = new Panel();
+        private readonly CheckBox chkShowPassword = new CheckBox();
+
+        private readonly Label lblCaptchaPrompt = new Label();
+        private readonly Label lblCaptchaCode = new Label();
+        private readonly TextBox txtCaptcha = new TextBox();
+        private readonly Button btnRefreshCaptcha = new Button();
+        private readonly Label lblCaptchaNote = new Label();
+        private readonly Label lblFooter = new Label();
+
         public LoginForm()
         {
             InitializeComponent();
@@ -16,30 +33,24 @@ namespace StudentManagementWinForms
 
         private void ApplyModernDesign()
         {
-            ClientSize = new Size(900, 540);
-            BackColor = Color.White;
-            Font = new Font("Segoe UI", 10F);
+            ClientSize = new Size(920, 560);
+            StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
-            StartPosition = FormStartPosition.CenterScreen;
+            MinimizeBox = true;
             Text = "Student Management System";
+            BackColor = Color.White;
+            Font = new Font("Segoe UI", 10F);
 
-            // Separate the branding area from the login area.
             Controls.Clear();
 
-            Panel brandPanel = new Panel
-            {
-                Location = new Point(0, 0),
-                Size = new Size(330, 540),
-                BackColor = Color.FromArgb(20, 43, 73)
-            };
+            brandPanel.Location = new Point(0, 0);
+            brandPanel.Size = new Size(345, 560);
+            brandPanel.Paint += BrandPanel_Paint;
 
-            Panel loginPanel = new Panel
-            {
-                Location = new Point(330, 0),
-                Size = new Size(570, 540),
-                BackColor = Color.White
-            };
+            loginPanel.Location = new Point(345, 0);
+            loginPanel.Size = new Size(575, 560);
+            loginPanel.BackColor = Color.White;
 
             Controls.Add(loginPanel);
             Controls.Add(brandPanel);
@@ -48,8 +59,8 @@ namespace StudentManagementWinForms
             {
                 Text = "SM",
                 Location = new Point(42, 48),
-                Size = new Size(62, 54),
-                BackColor = Color.FromArgb(49, 103, 184),
+                Size = new Size(64, 56),
+                BackColor = Color.FromArgb(53, 112, 190),
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 18F, FontStyle.Bold),
                 TextAlign = ContentAlignment.MiddleCenter
@@ -58,27 +69,27 @@ namespace StudentManagementWinForms
             Label brandTitle = new Label
             {
                 Text = "STUDENT\nMANAGEMENT\nSYSTEM",
-                Location = new Point(42, 145),
-                Size = new Size(250, 125),
+                Location = new Point(42, 151),
+                Size = new Size(270, 130),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 23F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 25F, FontStyle.Bold)
             };
 
             Label brandDescription = new Label
             {
-                Text = "A simple way to manage\nstudents, classes and records.",
-                Location = new Point(44, 292),
-                Size = new Size(245, 60),
-                ForeColor = Color.FromArgb(195, 211, 230),
+                Text = "Manage student information\nin one simple workspace.",
+                Location = new Point(45, 305),
+                Size = new Size(260, 58),
+                ForeColor = Color.FromArgb(207, 222, 239),
                 Font = new Font("Segoe UI", 11F)
             };
 
             Label brandFooter = new Label
             {
                 Text = "ACADEMIC MANAGEMENT",
-                Location = new Point(44, 485),
-                Size = new Size(245, 24),
-                ForeColor = Color.FromArgb(166, 190, 216),
+                Location = new Point(45, 505),
+                Size = new Size(250, 24),
+                ForeColor = Color.FromArgb(176, 199, 224),
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
             };
 
@@ -88,48 +99,106 @@ namespace StudentManagementWinForms
             brandPanel.Controls.Add(brandFooter);
 
             lblTitle.Text = "Welcome back";
-            lblTitle.Location = new Point(55, 92);
-            lblTitle.Size = new Size(455, 42);
-            lblTitle.Font = new Font("Segoe UI", 23F, FontStyle.Bold);
-            lblTitle.ForeColor = Color.FromArgb(28, 42, 60);
+            lblTitle.Location = new Point(60, 78);
+            lblTitle.Size = new Size(455, 44);
+            lblTitle.Font = new Font("Segoe UI", 24F, FontStyle.Bold);
+            lblTitle.ForeColor = Color.FromArgb(29, 43, 61);
             lblTitle.TextAlign = ContentAlignment.MiddleLeft;
 
             Label subtitle = new Label
             {
                 Text = "Sign in to continue to your account.",
-                Location = new Point(58, 139),
-                Size = new Size(440, 28),
-                ForeColor = Color.FromArgb(111, 125, 143),
+                Location = new Point(62, 128),
+                Size = new Size(455, 26),
+                ForeColor = Color.FromArgb(112, 126, 145),
                 Font = new Font("Segoe UI", 10.5F)
             };
 
-            lblUsername.Text = "USERNAME";
-            lblUsername.Location = new Point(58, 204);
-            lblUsername.Size = new Size(440, 22);
-            lblUsername.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblUsername.ForeColor = Color.FromArgb(65, 79, 98);
+            Panel divider = new Panel
+            {
+                Location = new Point(62, 170),
+                Size = new Size(455, 1),
+                BackColor = Color.FromArgb(231, 236, 243)
+            };
 
-            txtUsername.Location = new Point(58, 230);
-            txtUsername.Size = new Size(440, 34);
-            txtUsername.Font = new Font("Segoe UI", 11F);
+            lblUsername.Text = "USERNAME";
+            lblUsername.Location = new Point(62, 197);
+            lblUsername.Size = new Size(455, 22);
+            lblUsername.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblUsername.ForeColor = Color.FromArgb(63, 79, 99);
+
+            txtUsername.Location = new Point(62, 222);
+            txtUsername.Size = new Size(455, 34);
+            txtUsername.Font = new Font("Segoe UI", 10.5F);
             txtUsername.BorderStyle = BorderStyle.FixedSingle;
+            txtUsername.BackColor = Color.FromArgb(250, 252, 255);
             txtUsername.PlaceholderText = "Enter your username";
 
             lblPassword.Text = "PASSWORD";
-            lblPassword.Location = new Point(58, 290);
-            lblPassword.Size = new Size(440, 22);
+            lblPassword.Location = new Point(62, 277);
+            lblPassword.Size = new Size(300, 22);
             lblPassword.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblPassword.ForeColor = Color.FromArgb(65, 79, 98);
+            lblPassword.ForeColor = Color.FromArgb(63, 79, 99);
 
-            txtPassword.Location = new Point(58, 316);
-            txtPassword.Size = new Size(440, 34);
-            txtPassword.Font = new Font("Segoe UI", 11F);
+            chkShowPassword.Text = "Show password";
+            chkShowPassword.Location = new Point(390, 275);
+            chkShowPassword.Size = new Size(127, 24);
+            chkShowPassword.Font = new Font("Segoe UI", 8.5F);
+            chkShowPassword.ForeColor = Color.FromArgb(90, 104, 122);
+            chkShowPassword.BackColor = Color.White;
+            chkShowPassword.Checked = false;
+            chkShowPassword.CheckedChanged += chkShowPassword_CheckedChanged;
+
+            txtPassword.Location = new Point(62, 302);
+            txtPassword.Size = new Size(455, 34);
+            txtPassword.Font = new Font("Segoe UI", 10.5F);
             txtPassword.BorderStyle = BorderStyle.FixedSingle;
+            txtPassword.BackColor = Color.FromArgb(250, 252, 255);
             txtPassword.UseSystemPasswordChar = true;
             txtPassword.PlaceholderText = "Enter your password";
 
+            lblCaptchaPrompt.Text = "SECURITY CODE";
+            lblCaptchaPrompt.Location = new Point(62, 354);
+            lblCaptchaPrompt.Size = new Size(105, 24);
+            lblCaptchaPrompt.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            lblCaptchaPrompt.ForeColor = Color.FromArgb(63, 79, 99);
+            lblCaptchaPrompt.Visible = false;
+
+            lblCaptchaCode.Location = new Point(170, 349);
+            lblCaptchaCode.Size = new Size(105, 34);
+            lblCaptchaCode.TextAlign = ContentAlignment.MiddleCenter;
+            lblCaptchaCode.Font = new Font("Consolas", 15F, FontStyle.Bold);
+            lblCaptchaCode.ForeColor = Color.FromArgb(24, 55, 92);
+            lblCaptchaCode.BackColor = Color.FromArgb(230, 239, 250);
+            lblCaptchaCode.BorderStyle = BorderStyle.FixedSingle;
+            lblCaptchaCode.Visible = false;
+
+            txtCaptcha.Location = new Point(286, 352);
+            txtCaptcha.Size = new Size(175, 30);
+            txtCaptcha.Font = new Font("Segoe UI", 10F);
+            txtCaptcha.CharacterCasing = CharacterCasing.Upper;
+            txtCaptcha.PlaceholderText = "Type the code";
+            txtCaptcha.Visible = false;
+
+            btnRefreshCaptcha.Text = "↻";
+            btnRefreshCaptcha.Location = new Point(470, 349);
+            btnRefreshCaptcha.Size = new Size(44, 34);
+            btnRefreshCaptcha.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+            btnRefreshCaptcha.FlatStyle = FlatStyle.Flat;
+            btnRefreshCaptcha.FlatAppearance.BorderColor =
+                Color.FromArgb(210, 220, 232);
+            btnRefreshCaptcha.Click += btnRefreshCaptcha_Click;
+            btnRefreshCaptcha.Visible = false;
+
+            lblCaptchaNote.Text = "Enter the security code shown above.";
+            lblCaptchaNote.Location = new Point(170, 388);
+            lblCaptchaNote.Size = new Size(340, 20);
+            lblCaptchaNote.Font = new Font("Segoe UI", 8.5F);
+            lblCaptchaNote.ForeColor = Color.FromArgb(120, 133, 150);
+            lblCaptchaNote.Visible = false;
+
             btnLogin.Text = "Sign in";
-            btnLogin.Location = new Point(58, 382);
+            btnLogin.Location = new Point(62, 388);
             btnLogin.Size = new Size(285, 46);
             btnLogin.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnLogin.BackColor = Color.FromArgb(49, 103, 184);
@@ -140,38 +209,102 @@ namespace StudentManagementWinForms
             btnLogin.Cursor = Cursors.Hand;
 
             btnCancel.Text = "Exit";
-            btnCancel.Location = new Point(358, 382);
-            btnCancel.Size = new Size(140, 46);
+            btnCancel.Location = new Point(365, 388);
+            btnCancel.Size = new Size(152, 46);
             btnCancel.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnCancel.BackColor = Color.White;
-            btnCancel.ForeColor = Color.FromArgb(65, 79, 98);
+            btnCancel.ForeColor = Color.FromArgb(63, 79, 99);
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.FlatAppearance.BorderSize = 1;
-            btnCancel.FlatAppearance.BorderColor = Color.FromArgb(210, 218, 229);
+            btnCancel.FlatAppearance.BorderColor =
+                Color.FromArgb(210, 220, 232);
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Cursor = Cursors.Hand;
 
-            Label securityNote = new Label
-            {
-                Text = "Your account is protected by secure sign-in.",
-                Location = new Point(58, 466),
-                Size = new Size(440, 24),
-                ForeColor = Color.FromArgb(130, 143, 160),
-                Font = new Font("Segoe UI", 9F)
-            };
+            lblFooter.Text = "Your account is protected by secure sign-in.";
+            lblFooter.Location = new Point(62, 474);
+            lblFooter.Size = new Size(455, 24);
+            lblFooter.Font = new Font("Segoe UI", 9F);
+            lblFooter.ForeColor = Color.FromArgb(130, 143, 160);
 
             loginPanel.Controls.Add(lblTitle);
             loginPanel.Controls.Add(subtitle);
+            loginPanel.Controls.Add(divider);
             loginPanel.Controls.Add(lblUsername);
             loginPanel.Controls.Add(txtUsername);
             loginPanel.Controls.Add(lblPassword);
+            loginPanel.Controls.Add(chkShowPassword);
             loginPanel.Controls.Add(txtPassword);
+            loginPanel.Controls.Add(lblCaptchaPrompt);
+            loginPanel.Controls.Add(lblCaptchaCode);
+            loginPanel.Controls.Add(txtCaptcha);
+            loginPanel.Controls.Add(btnRefreshCaptcha);
+            loginPanel.Controls.Add(lblCaptchaNote);
             loginPanel.Controls.Add(btnLogin);
             loginPanel.Controls.Add(btnCancel);
-            loginPanel.Controls.Add(securityNote);
+            loginPanel.Controls.Add(lblFooter);
 
             AcceptButton = btnLogin;
             CancelButton = btnCancel;
+        }
+
+        private void chkShowPassword_CheckedChanged(object? sender, EventArgs e)
+        {
+            txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
+        }
+
+        private void BrandPanel_Paint(object? sender, PaintEventArgs e)
+        {
+            using LinearGradientBrush brush = new LinearGradientBrush(
+                brandPanel.ClientRectangle,
+                Color.FromArgb(18, 42, 72),
+                Color.FromArgb(35, 82, 132),
+                LinearGradientMode.Vertical);
+
+            e.Graphics.FillRectangle(brush, brandPanel.ClientRectangle);
+        }
+
+        private void ShowCaptcha()
+        {
+            captchaRequired = true;
+
+            lblCaptchaPrompt.Visible = true;
+            lblCaptchaCode.Visible = true;
+            txtCaptcha.Visible = true;
+            btnRefreshCaptcha.Visible = true;
+            lblCaptchaNote.Visible = true;
+
+            ClientSize = new Size(920, 610);
+            brandPanel.Size = new Size(345, 610);
+            loginPanel.Size = new Size(575, 610);
+
+            btnLogin.Location = new Point(62, 465);
+            btnCancel.Location = new Point(365, 465);
+            lblFooter.Location = new Point(62, 548);
+
+            GenerateCaptcha();
+        }
+
+        private void GenerateCaptcha()
+        {
+            const string characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            StringBuilder code = new StringBuilder();
+
+            for (int i = 0; i < 5; i++)
+            {
+                int index = Random.Shared.Next(characters.Length);
+                code.Append(characters[index]);
+            }
+
+            currentCaptcha = code.ToString();
+            lblCaptchaCode.Text = currentCaptcha;
+            txtCaptcha.Clear();
+        }
+
+        private void btnRefreshCaptcha_Click(object? sender, EventArgs e)
+        {
+            GenerateCaptcha();
+            txtCaptcha.Focus();
         }
 
         private void LoginForm_Load(object? sender, EventArgs e)
@@ -190,6 +323,22 @@ namespace StudentManagementWinForms
                 MessageBox.Show(
                     "Please enter your username and password.",
                     "Login",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (captchaRequired &&
+                !string.Equals(
+                    txtCaptcha.Text.Trim(),
+                    currentCaptcha,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                GenerateCaptcha();
+
+                MessageBox.Show(
+                    "The security code is incorrect. Please try again.",
+                    "CAPTCHA",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
                 return;
@@ -229,11 +378,36 @@ namespace StudentManagementWinForms
 
                 if (userId == 0)
                 {
-                    MessageBox.Show(
-                        "Invalid username or password.",
-                        "Login failed",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
+                    failedAttempts++;
+
+                    if (failedAttempts >= 3 && !captchaRequired)
+                    {
+                        ShowCaptcha();
+
+                        MessageBox.Show(
+                            "You entered incorrect login details three times. Enter the CAPTCHA on your next attempt.",
+                            "CAPTCHA required",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                    else if (captchaRequired)
+                    {
+                        GenerateCaptcha();
+
+                        MessageBox.Show(
+                            "Invalid username or password. A new CAPTCHA has been generated.",
+                            "Login failed",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+                    }
+                    else
+                    {
+                        MessageBox.Show(
+                            "Invalid username or password.",
+                            "Login failed",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+                    }
 
                     txtPassword.Clear();
                     txtPassword.Focus();
