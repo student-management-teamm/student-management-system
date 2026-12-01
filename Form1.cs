@@ -1,7 +1,6 @@
-using System;
-using System.Windows.Forms;
 using MySql.Data.MySqlClient;
 using StudentManagementWinForms.Data;
+using StudentManagementWinForms.Grades;
 
 namespace StudentManagementWinForms
 {
@@ -14,65 +13,174 @@ namespace StudentManagementWinForms
 
         private void Form1_Load(object? sender, EventArgs e)
         {
+            ShowUser();
+            ApplyRole();
+            ArrangeQuickButtons();
+            LoadOverview();
+        }
+
+        private void ShowUser()
+        {
+            bool signedIn = UserSession.IsAuthenticated;
+            string user = signedIn ? UserSession.Username : "not signed in";
+            string role = signedIn && UserSession.Role.Length > 0 ? UserSession.Role : "-";
+
+            lblWelcome.Text = signedIn
+                ? $"Welcome, {UserSession.Username}. Choose a function from the menu or the buttons below."
+                : "Choose a function from the menu or the buttons below.";
+            tslUser.Text = "User: " + user;
+            tslRole.Text = "Role: " + role;
+            tslDate.Text = DateTime.Now.ToString("dd/MM/yyyy");
+        }
+
+        private void ApplyRole()
+        {
+            string role = UserSession.Role.Trim().ToLowerInvariant();
+
+            if (role == "lecturer" || role == "teacher")
+            {
+                mnuCatalog.Visible = false;
+                HideQuickButton(btnQuickClasses);
+            }
+            else if (role == "student")
+            {
+                mnuCatalog.Visible = false;
+                mnuStudents.Visible = false;
+                mnuReports.Visible = false;
+                foreach (ToolStripItem item in mnuGrades.DropDownItems)
+                {
+                    item.Visible = item == mnuTranscript;
+                }
+                HideQuickButton(btnQuickClasses);
+                HideQuickButton(btnQuickStudents);
+                HideQuickButton(btnQuickReports);
+                btnQuickGrades.Text = "My transcript";
+                btnQuickGrades.Click -= mnuGradeHome_Click;
+                btnQuickGrades.Click += mnuTranscript_Click;
+            }
+        }
+
+        private readonly HashSet<Button> hiddenQuickButtons = new();
+
+        private void HideQuickButton(Button button)
+        {
+            button.Visible = false;
+            hiddenQuickButtons.Add(button);
+        }
+
+        private void ArrangeQuickButtons()
+        {
+            int x = btnQuickClasses.Left;
+            foreach (Button button in new[] { btnQuickClasses, btnQuickStudents, btnQuickGrades, btnQuickReports })
+            {
+                if (hiddenQuickButtons.Contains(button))
+                {
+                    continue;
+                }
+                button.Left = x;
+                x += button.Width + 15;
+            }
+        }
+
+        private void LoadOverview()
+        {
+            const string sql = @"
+                SELECT (SELECT COUNT(*) FROM students)  AS Students,
+                       (SELECT COUNT(*) FROM classes)   AS Classes,
+                       (SELECT COUNT(*) FROM subjects)  AS Subjects,
+                       (SELECT COUNT(*) FROM lecturers) AS Lecturers;";
+
             try
             {
                 using MySqlConnection connection = Database.CreateConnection();
                 connection.Open();
+                using MySqlCommand command = new(sql, connection);
+                using MySqlDataReader reader = command.ExecuteReader();
+                if (reader.Read())
+                {
+                    lblStudentsValue.Text = reader.GetInt64("Students").ToString();
+                    lblClassesValue.Text = reader.GetInt64("Classes").ToString();
+                    lblSubjectsValue.Text = reader.GetInt64("Subjects").ToString();
+                    lblLecturersValue.Text = reader.GetInt64("Lecturers").ToString();
+                }
 
-                using MySqlCommand command =
-                    new("SELECT COUNT(*) FROM students;", connection);
-
-                object? result = command.ExecuteScalar();
-
-                MessageBox.Show(
-                    $"Kết nối SQL Server thành công!\nSố sinh viên hiện có: {result}",
-                    "Database connection",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                tslDatabase.Text = "Database: connected";
+                tslDatabase.ForeColor = Color.DarkGreen;
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Không kết nối được SQL Server:\n{ex.Message}",
-                    "Database connection error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                foreach (Label value in new[] { lblStudentsValue, lblClassesValue, lblSubjectsValue, lblLecturersValue })
+                {
+                    value.Text = "-";
+                }
+
+                tslDatabase.Text = "Database: not connected";
+                tslDatabase.ForeColor = Color.Firebrick;
+                MessageBox.Show(this,
+                    "Could not connect to the database.\n" + ex.Message +
+                    "\n\nCheck the STUDENT_DB_CONNECTION environment variable and that MySQL is running.",
+                    "Database error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private void InitializeComponent()
+        private void mnuRefresh_Click(object? sender, EventArgs e)
         {
-            btnGrades = new Button();
-            SuspendLayout();
-            // 
-            // btnGrades
-            // 
-            btnGrades.Location = new Point(238, 142);
-            btnGrades.Name = "btnGrades";
-            btnGrades.Size = new Size(121, 23);
-            btnGrades.TabIndex = 1;
-            btnGrades.Text = "Manage Grades";
-            btnGrades.UseVisualStyleBackColor = true;
-            btnGrades.Click += btnGrades_Click;
-            // 
-            // Form1
-            // 
-            ClientSize = new Size(718, 316);
-            Controls.Add(btnGrades);
-            Name = "Form1";
-            ResumeLayout(false);
-
+            LoadOverview();
         }
 
-        private void btnClasses_Click(object sender, EventArgs e)
+        private void mnuExit_Click(object? sender, EventArgs e)
         {
-            ClassForm classForm = new ClassForm();
-            classForm.ShowDialog();
+            Close();
         }
 
-        private void btnGrades_Click(object sender, EventArgs e)
+        private void mnuClasses_Click(object? sender, EventArgs e)
         {
-            Grades.GradesModule.ShowHome(this);
+            using ClassForm form = new();
+            form.ShowDialog(this);
+        }
+
+        private void mnuStudentProfiles_Click(object? sender, EventArgs e)
+        {
+            ShowComingSoon("Student profiles");
+        }
+
+        private void mnuGradeHome_Click(object? sender, EventArgs e) => GradesModule.ShowHome(this);
+
+        private void mnuGradeEntry_Click(object? sender, EventArgs e) => GradesModule.ShowGradeEntry(this);
+
+        private void mnuTranscript_Click(object? sender, EventArgs e) => GradesModule.ShowStudentGrades(this);
+
+        private void mnuGradeFilter_Click(object? sender, EventArgs e) => GradesModule.ShowGradeFilter(this);
+
+        private void mnuGradeImport_Click(object? sender, EventArgs e) => GradesModule.ShowGradeImport(this);
+
+        private void mnuFinalNeeded_Click(object? sender, EventArgs e) => GradesModule.ShowFinalScoreNeeded(this);
+
+        private void mnuAcademicWarning_Click(object? sender, EventArgs e) => GradesModule.ShowAcademicWarning(this);
+
+        private void mnuComingSoon_Click(object? sender, EventArgs e)
+        {
+            string name = sender is ToolStripItem item ? item.Text!.Replace("&", "") : "This function";
+            if (sender is Button button)
+            {
+                name = button.Text;
+            }
+            ShowComingSoon(name);
+        }
+
+        private void ShowComingSoon(string name)
+        {
+            MessageBox.Show(this, $"{name} is not available yet. It will be added when that part is finished.",
+                name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void mnuAbout_Click(object? sender, EventArgs e)
+        {
+            MessageBox.Show(this,
+                "Student Management System\nGroup final project - C# Windows Forms (.NET 10) with MySQL.\n\n" +
+                "Login and accounts - member 1\nCatalog: departments, classes, subjects, lecturers - member 2\n" +
+                "Main form and student profiles - member 3\nGrades and GPA - member 4\nStatistics and reports - member 5",
+                "About", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }
