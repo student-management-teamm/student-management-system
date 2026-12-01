@@ -18,6 +18,15 @@ public partial class FormGradeEntry : Form
     {
         this.repository = repository;
         InitializeComponent();
+        dgvGrades.ReadOnly = !CanEditGrades();
+    }
+
+    private static bool CanEditGrades()
+    {
+        string role = UserSession.Role ?? "";
+
+        return role.Equals("Lecturer", StringComparison.OrdinalIgnoreCase) ||
+               role.Equals("Admin", StringComparison.OrdinalIgnoreCase);
     }
 
     private void FormGradeEntry_Load(object? sender, EventArgs e)
@@ -177,6 +186,17 @@ public partial class FormGradeEntry : Form
 
     private bool SaveGrades()
     {
+        if (!CanEditGrades())
+        {
+            MessageBox.Show(
+                "You do not have permission to edit grades.",
+                "Access Denied",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+
+            return false;
+        }
+
         CourseInfo? course = SelectedCourse;
         if (course == null)
         {
