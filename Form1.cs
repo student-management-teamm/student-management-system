@@ -155,9 +155,31 @@ namespace StudentManagementWinForms
             form.ShowDialog(this);
         }
 
+        private const string StudentsModuleType = "StudentManagementWinForms.Students.StudentsModule";
+
         private void mnuStudentProfiles_Click(object? sender, EventArgs e)
         {
-            ShowComingSoon("Student profiles");
+            System.Reflection.MethodInfo? show = typeof(Form1).Assembly
+                .GetType(StudentsModuleType)?
+                .GetMethod("Show", new[] { typeof(IWin32Window) });
+
+            if (show == null)
+            {
+                ShowComingSoon("Student profiles");
+                return;
+            }
+
+            try
+            {
+                show.Invoke(null, new object?[] { this });
+            }
+            catch (System.Reflection.TargetInvocationException ex)
+            {
+                MessageBox.Show(this, "Could not open Student profiles:\n" + (ex.InnerException ?? ex).Message,
+                    "Student profiles", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+            LoadOverview();
         }
 
         private void mnuGradeHome_Click(object? sender, EventArgs e) => GradesModule.ShowHome(this);
