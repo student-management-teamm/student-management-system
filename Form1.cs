@@ -9,6 +9,7 @@ namespace StudentManagementWinForms
         public Form1()
         {
             InitializeComponent();
+            menuMain.Renderer = new ShortcutMenuRenderer();
         }
 
         private void Form1_Load(object? sender, EventArgs e)
@@ -57,6 +58,21 @@ namespace StudentManagementWinForms
                 btnQuickGrades.Text = "My transcript";
                 btnQuickGrades.Click -= mnuGradeHome_Click;
                 btnQuickGrades.Click += mnuTranscript_Click;
+            }
+
+            DisableHiddenShortcuts(menuMain.Items, true);
+        }
+
+        private static void DisableHiddenShortcuts(ToolStripItemCollection items, bool parentAvailable)
+        {
+            foreach (ToolStripItem item in items)
+            {
+                bool available = parentAvailable && item.Available;
+                if (item is ToolStripMenuItem menuItem)
+                {
+                    menuItem.Enabled = available;
+                    DisableHiddenShortcuts(menuItem.DropDownItems, available);
+                }
             }
         }
 
@@ -139,9 +155,31 @@ namespace StudentManagementWinForms
             form.ShowDialog(this);
         }
 
+        private const string StudentsModuleType = "StudentManagementWinForms.Students.StudentsModule";
+
         private void mnuStudentProfiles_Click(object? sender, EventArgs e)
         {
-            ShowComingSoon("Student profiles");
+            System.Reflection.MethodInfo? show = typeof(Form1).Assembly
+                .GetType(StudentsModuleType)?
+                .GetMethod("Show", new[] { typeof(IWin32Window) });
+
+            if (show == null)
+            {
+                ShowComingSoon("Student profiles");
+                return;
+            }
+
+            try
+            {
+                show.Invoke(null, new object?[] { this });
+            }
+            catch (System.Reflection.TargetInvocationException ex)
+            {
+                MessageBox.Show(this, "Could not open Student profiles:\n" + (ex.InnerException ?? ex).Message,
+                    "Student profiles", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+            LoadOverview();
         }
 
         private void mnuGradeHome_Click(object? sender, EventArgs e) => GradesModule.ShowHome(this);
@@ -181,6 +219,23 @@ namespace StudentManagementWinForms
                 "Login and accounts - member 1\nCatalog: departments, classes, subjects, lecturers - member 2\n" +
                 "Main form and student profiles - member 3\nGrades and GPA - member 4\nStatistics and reports - member 5",
                 "About", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private sealed class ShortcutMenuRenderer : ToolStripProfessionalRenderer
+        {
+            private static readonly Color ShortcutColor = Color.FromArgb(140, 140, 140);
+            private Font? shortcutFont;
+
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                if (e.Item is ToolStripMenuItem item && item.Enabled && e.Text != item.Text)
+                {
+                    shortcutFont ??= new Font(item.Font.FontFamily, item.Font.Size - 1.5F);
+                    e.TextColor = ShortcutColor;
+                    e.TextFont = shortcutFont;
+                }
+                base.OnRenderItemText(e);
+            }
         }
     }
 }
