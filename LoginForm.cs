@@ -69,19 +69,28 @@ namespace StudentManagementWinForms
             Label brandTitle = new Label
             {
                 Text = "STUDENT\nMANAGEMENT\nSYSTEM",
-                Location = new Point(42, 151),
-                Size = new Size(270, 130),
+                Location = new Point(42, 145),
+                Size = new Size(270, 132),
+                BackColor = Color.Transparent,
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 25F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 23F, FontStyle.Bold)
+            };
+
+            Panel brandAccent = new Panel
+            {
+                Location = new Point(45, 288),
+                Size = new Size(48, 4),
+                BackColor = Color.FromArgb(112, 190, 255)
             };
 
             Label brandDescription = new Label
             {
                 Text = "Manage student information\nin one simple workspace.",
-                Location = new Point(45, 305),
+                Location = new Point(45, 311),
                 Size = new Size(260, 58),
-                ForeColor = Color.FromArgb(207, 222, 239),
-                Font = new Font("Segoe UI", 11F)
+                BackColor = Color.Transparent,
+                ForeColor = Color.FromArgb(224, 235, 248),
+                Font = new Font("Segoe UI", 10.5F)
             };
 
             Label brandFooter = new Label
@@ -89,12 +98,14 @@ namespace StudentManagementWinForms
                 Text = "ACADEMIC MANAGEMENT",
                 Location = new Point(45, 505),
                 Size = new Size(250, 24),
+                BackColor = Color.Transparent,
                 ForeColor = Color.FromArgb(176, 199, 224),
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
             };
 
             brandPanel.Controls.Add(logo);
             brandPanel.Controls.Add(brandTitle);
+            brandPanel.Controls.Add(brandAccent);
             brandPanel.Controls.Add(brandDescription);
             brandPanel.Controls.Add(brandFooter);
 
@@ -255,6 +266,8 @@ namespace StudentManagementWinForms
 
         private void BrandPanel_Paint(object? sender, PaintEventArgs e)
         {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
             using LinearGradientBrush brush = new LinearGradientBrush(
                 brandPanel.ClientRectangle,
                 Color.FromArgb(18, 42, 72),
@@ -262,6 +275,12 @@ namespace StudentManagementWinForms
                 LinearGradientMode.Vertical);
 
             e.Graphics.FillRectangle(brush, brandPanel.ClientRectangle);
+
+            using SolidBrush decoration =
+                new SolidBrush(Color.FromArgb(17, 210, 232, 255));
+
+            e.Graphics.FillEllipse(decoration, 228, -90, 210, 210);
+            e.Graphics.FillEllipse(decoration, -112, 412, 220, 220);
         }
 
         private void ShowCaptcha()
