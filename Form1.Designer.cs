@@ -191,7 +191,7 @@
             mnuStatistics.Name = "mnuStatistics";
             mnuStatistics.Text = "&Statistics and reports";
             mnuStatistics.ShortcutKeys = Keys.Control | Keys.R;
-            mnuStatistics.Click += mnuComingSoon_Click;
+            mnuStatistics.Click += mnuStatistics_Click;
             mnuHelp.DropDownItems.AddRange(new ToolStripItem[] { mnuAbout });
             mnuHelp.Name = "mnuHelp";
             mnuHelp.Text = "&Help";
@@ -294,7 +294,7 @@
             btnQuickReports.TabIndex = 3;
             btnQuickReports.Text = "Statistics and reports";
             btnQuickReports.UseVisualStyleBackColor = true;
-            btnQuickReports.Click += mnuComingSoon_Click;
+            btnQuickReports.Click += btnQuickReports_Click;
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(880, 440);
