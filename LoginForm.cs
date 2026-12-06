@@ -69,19 +69,28 @@ namespace StudentManagementWinForms
             Label brandTitle = new Label
             {
                 Text = "STUDENT\nMANAGEMENT\nSYSTEM",
-                Location = new Point(42, 151),
-                Size = new Size(270, 130),
+                Location = new Point(42, 145),
+                Size = new Size(270, 132),
+                BackColor = Color.Transparent,
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 25F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 23F, FontStyle.Bold)
+            };
+
+            Panel brandAccent = new Panel
+            {
+                Location = new Point(45, 288),
+                Size = new Size(48, 4),
+                BackColor = Color.FromArgb(112, 190, 255)
             };
 
             Label brandDescription = new Label
             {
                 Text = "Manage student information\nin one simple workspace.",
-                Location = new Point(45, 305),
+                Location = new Point(45, 311),
                 Size = new Size(260, 58),
-                ForeColor = Color.FromArgb(207, 222, 239),
-                Font = new Font("Segoe UI", 11F)
+                BackColor = Color.Transparent,
+                ForeColor = Color.FromArgb(224, 235, 248),
+                Font = new Font("Segoe UI", 10.5F)
             };
 
             Label brandFooter = new Label
@@ -89,12 +98,14 @@ namespace StudentManagementWinForms
                 Text = "ACADEMIC MANAGEMENT",
                 Location = new Point(45, 505),
                 Size = new Size(250, 24),
+                BackColor = Color.Transparent,
                 ForeColor = Color.FromArgb(176, 199, 224),
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
             };
 
             brandPanel.Controls.Add(logo);
             brandPanel.Controls.Add(brandTitle);
+            brandPanel.Controls.Add(brandAccent);
             brandPanel.Controls.Add(brandDescription);
             brandPanel.Controls.Add(brandFooter);
 
@@ -217,7 +228,7 @@ namespace StudentManagementWinForms
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.FlatAppearance.BorderSize = 1;
             btnCancel.FlatAppearance.BorderColor =
-                Color.FromArgb(210, 220, 232);
+                Color.FromArgb(210, 218, 229);
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Cursor = Cursors.Hand;
 
@@ -255,6 +266,8 @@ namespace StudentManagementWinForms
 
         private void BrandPanel_Paint(object? sender, PaintEventArgs e)
         {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
             using LinearGradientBrush brush = new LinearGradientBrush(
                 brandPanel.ClientRectangle,
                 Color.FromArgb(18, 42, 72),
@@ -262,6 +275,12 @@ namespace StudentManagementWinForms
                 LinearGradientMode.Vertical);
 
             e.Graphics.FillRectangle(brush, brandPanel.ClientRectangle);
+
+            using SolidBrush decoration =
+                new SolidBrush(Color.FromArgb(17, 210, 232, 255));
+
+            e.Graphics.FillEllipse(decoration, 228, -90, 210, 210);
+            e.Graphics.FillEllipse(decoration, -112, 412, 220, 220);
         }
 
         private void ShowCaptcha()
@@ -325,44 +344,42 @@ namespace StudentManagementWinForms
                     "Login",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
                 return;
             }
 
-            if (captchaRequired &&
-                !string.Equals(
-                    txtCaptcha.Text.Trim(),
-                    currentCaptcha,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                GenerateCaptcha();
-
-                MessageBox.Show(
-                    "The security code is incorrect. Please try again.",
-                    "CAPTCHA",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-                return;
-            }
+            long userId = 0;
+            long? lecturerId = null;
+            string authenticatedUsername = string.Empty;
+            string role = string.Empty;
 
             try
             {
-                long userId = 0;
-                string authenticatedUsername = string.Empty;
-                string role = string.Empty;
-
-                using (MySqlConnection connection = Database.CreateConnection())
+                using (MySqlConnection connection =
+                       Database.CreateConnection())
                 {
                     connection.Open();
 
                     const string sql = @"
-                        SELECT UserId, Username, Role
-                        FROM users
-                        WHERE Username = @Username
-                          AND PasswordHash = SHA2(@Password, 256)
-                          AND IsActive = TRUE
+                        SELECT
+                            u.UserId,
+                            u.Username,
+                            u.Role,
+                            (
+                                SELECT l.LecturerID
+                                FROM lecturers l
+                                WHERE l.LecturerCode = u.Username
+                                LIMIT 1
+                            ) AS LecturerID
+                        FROM users u
+                        WHERE u.Username = @Username
+                          AND u.PasswordHash = SHA2(@Password, 256)
+                          AND u.IsActive = TRUE
                         LIMIT 1;";
 
-                    using MySqlCommand command = new MySqlCommand(sql, connection);
+                    using MySqlCommand command =
+                        new MySqlCommand(sql, connection);
+
                     command.Parameters.AddWithValue("@Username", username);
                     command.Parameters.AddWithValue("@Password", password);
 
@@ -371,8 +388,18 @@ namespace StudentManagementWinForms
                     if (reader.Read())
                     {
                         userId = reader.GetInt64("UserId");
-                        authenticatedUsername = reader.GetString("Username");
+                        authenticatedUsername =
+                            reader.GetString("Username");
                         role = reader.GetString("Role");
+
+                        int lecturerIdOrdinal =
+                            reader.GetOrdinal("LecturerID");
+
+                        if (!reader.IsDBNull(lecturerIdOrdinal))
+                        {
+                            lecturerId =
+                                reader.GetInt64(lecturerIdOrdinal);
+                        }
                     }
                 }
 
@@ -414,7 +441,29 @@ namespace StudentManagementWinForms
                     return;
                 }
 
-                UserSession.Start(userId, authenticatedUsername, role);
+                // Giảng viên phải được liên kết với hồ sơ trong bảng lecturers.
+                if (string.Equals(
+                        role,
+                        "Lecturer",
+                        StringComparison.OrdinalIgnoreCase)
+                    && lecturerId == null)
+                {
+                    MessageBox.Show(
+                        "This lecturer account is not linked to a lecturer profile.",
+                        "Login failed",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    txtPassword.Clear();
+                    txtPassword.Focus();
+                    return;
+                }
+
+                UserSession.Start(
+                    userId,
+                    authenticatedUsername,
+                    role,
+                    lecturerId);
 
                 Hide();
 
@@ -428,6 +477,13 @@ namespace StudentManagementWinForms
             }
             catch (Exception ex)
             {
+                UserSession.End();
+
+                if (!Visible && !IsDisposed)
+                {
+                    Show();
+                }
+
                 MessageBox.Show(
                     $"Could not log in:\n{ex.Message}",
                     "Database error",
@@ -443,7 +499,7 @@ namespace StudentManagementWinForms
 
         private void lblTitle_Click(object? sender, EventArgs e)
         {
-            // No action is required when the title is clicked.
+
         }
     }
 }
