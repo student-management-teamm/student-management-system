@@ -1,6 +1,7 @@
 using MySql.Data.MySqlClient;
 using StudentManagementWinForms.Data;
 using StudentManagementWinForms.Grades;
+using StudentManagementWinForms.Reports;
 
 namespace StudentManagementWinForms
 {
@@ -236,6 +237,16 @@ namespace StudentManagementWinForms
                 }
                 base.OnRenderItemText(e);
             }
+        }
+
+        private void mnuStatistics_Click(object? sender, EventArgs e)
+        {
+            ReportsModule.Show(this);
+        }
+
+        private void btnQuickReports_Click(object? sender, EventArgs e)
+        {
+            ReportsModule.Show(this);
         }
     }
 }
