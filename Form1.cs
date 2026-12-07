@@ -14,6 +14,10 @@ namespace StudentManagementWinForms
         public Form1()
         {
             InitializeComponent();
+
+            mnuDepartments.Click -= mnuComingSoon_Click;
+            mnuDepartments.Click += mnuDepartments_Click;
+
             ApplyDashboardStyle();
             menuMain.Renderer = new ShortcutMenuRenderer();
         }
@@ -305,6 +309,14 @@ namespace StudentManagementWinForms
         {
             using ClassForm form = new();
             form.ShowDialog(this);
+        }
+
+        private void mnuDepartments_Click(object? sender, EventArgs e)
+        {
+            using DepartmentForm form = new();
+            form.ShowDialog(this);
+
+            LoadOverview();
         }
 
         private const string StudentsModuleType =
