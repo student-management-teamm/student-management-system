@@ -163,7 +163,7 @@
             mnuLecturers.ShortcutKeys = Keys.Control | Keys.Shift | Keys.L;
             mnuLecturers.Size = new Size(240, 26);
             mnuLecturers.Text = "&Lecturers";
-            mnuLecturers.Click += mnuComingSoon_Click;
+            mnuLecturers.Click += mnuLecturers_Click;
 
             // mnuStudents
             mnuStudents.DropDownItems.AddRange(new ToolStripItem[]

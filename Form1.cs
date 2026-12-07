@@ -327,6 +327,14 @@ namespace StudentManagementWinForms
             LoadOverview();
         }
 
+        private void mnuLecturers_Click(object? sender, EventArgs e)
+        {
+            using LecturerForm form = new();
+            form.ShowDialog(this);
+
+            LoadOverview();
+        }
+
         private const string StudentsModuleType =
             "StudentManagementWinForms.Students.StudentsModule";
 
