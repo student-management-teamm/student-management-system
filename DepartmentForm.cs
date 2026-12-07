@@ -47,8 +47,8 @@ namespace StudentManagementWinForms
             Label lblTitle = new()
             {
                 Text = "Department Management",
-                Location = new Point(20, 15),
-                Size = new Size(500, 32),
+                Location = new Point(20, 12),
+                AutoSize = true,
                 Font = new Font("Segoe UI", 18F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(31, 48, 72)
             };
@@ -56,7 +56,7 @@ namespace StudentManagementWinForms
             Label lblSubtitle = new()
             {
                 Text = "View and manage the departments in the system.",
-                Location = new Point(22, 47),
+                Location = new Point(22, 56),
                 Size = new Size(600, 24),
                 ForeColor = Color.FromArgb(100, 116, 139)
             };
