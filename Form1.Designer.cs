@@ -156,7 +156,7 @@
             mnuSubjects.ShortcutKeys = Keys.Control | Keys.U;
             mnuSubjects.Size = new Size(240, 26);
             mnuSubjects.Text = "S&ubjects";
-            mnuSubjects.Click += mnuComingSoon_Click;
+            mnuSubjects.Click += mnuSubjects_Click;
 
             // mnuLecturers
             mnuLecturers.Name = "mnuLecturers";
