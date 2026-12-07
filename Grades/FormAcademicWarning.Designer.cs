@@ -40,18 +40,12 @@
             scoreStyle.Format = "0.0#";
             scoreStyle.NullValue = "";
             scoreStyle.FormatProvider = System.Globalization.CultureInfo.InvariantCulture;
-            // 
-            // lblClass
-            // 
             lblClass.AutoSize = true;
             lblClass.Location = new Point(20, 23);
             lblClass.Name = "lblClass";
             lblClass.Size = new Size(37, 15);
             lblClass.TabIndex = 0;
             lblClass.Text = "Class:";
-            // 
-            // cboClass
-            // 
             cboClass.DropDownStyle = ComboBoxStyle.DropDownList;
             cboClass.FormattingEnabled = true;
             cboClass.Location = new Point(70, 20);
@@ -59,18 +53,12 @@
             cboClass.Size = new Size(150, 23);
             cboClass.TabIndex = 1;
             cboClass.SelectedIndexChanged += Filter_Changed;
-            // 
-            // lblLevel
-            // 
             lblLevel.AutoSize = true;
             lblLevel.Location = new Point(240, 23);
             lblLevel.Name = "lblLevel";
             lblLevel.Size = new Size(38, 15);
             lblLevel.TabIndex = 2;
             lblLevel.Text = "Show:";
-            // 
-            // cboLevel
-            // 
             cboLevel.DropDownStyle = ComboBoxStyle.DropDownList;
             cboLevel.FormattingEnabled = true;
             cboLevel.Location = new Point(285, 20);
@@ -78,9 +66,6 @@
             cboLevel.Size = new Size(200, 23);
             cboLevel.TabIndex = 3;
             cboLevel.SelectedIndexChanged += Filter_Changed;
-            // 
-            // btnReload
-            // 
             btnReload.Location = new Point(505, 18);
             btnReload.Name = "btnReload";
             btnReload.Size = new Size(95, 27);
@@ -88,9 +73,6 @@
             btnReload.Text = "Reload";
             btnReload.UseVisualStyleBackColor = true;
             btnReload.Click += btnReload_Click;
-            // 
-            // lblRule
-            // 
             lblRule.AutoSize = true;
             lblRule.Location = new Point(20, 55);
             lblRule.Name = "lblRule";
@@ -98,9 +80,6 @@
             lblRule.TabIndex = 5;
             lblRule.Text = "";
             lblRule.ForeColor = Color.DimGray;
-            // 
-            // dgvWarnings
-            // 
             dgvWarnings.AllowUserToAddRows = false;
             dgvWarnings.AllowUserToDeleteRows = false;
             dgvWarnings.AllowUserToResizeRows = false;
@@ -116,77 +95,47 @@
             dgvWarnings.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvWarnings.Size = new Size(960, 360);
             dgvWarnings.TabIndex = 6;
-            // 
-            // colClass
-            // 
             colClass.HeaderText = "Class";
             colClass.Name = "colClass";
             colClass.ReadOnly = true;
             colClass.Width = 90;
-            // 
-            // colStudentCode
-            // 
             colStudentCode.HeaderText = "Student code";
             colStudentCode.Name = "colStudentCode";
             colStudentCode.ReadOnly = true;
             colStudentCode.Width = 95;
-            // 
-            // colStudentName
-            // 
             colStudentName.HeaderText = "Full name";
             colStudentName.Name = "colStudentName";
             colStudentName.ReadOnly = true;
             colStudentName.Width = 180;
-            // 
-            // colGraded
-            // 
             colGraded.HeaderText = "Credits graded";
             colGraded.Name = "colGraded";
             colGraded.ReadOnly = true;
             colGraded.Width = 70;
             colGraded.ValueType = typeof(int);
-            // 
-            // colFailed
-            // 
             colFailed.HeaderText = "Credits failed";
             colFailed.Name = "colFailed";
             colFailed.ReadOnly = true;
             colFailed.Width = 70;
             colFailed.ValueType = typeof(int);
-            // 
-            // colGpa
-            // 
             colGpa.HeaderText = "GPA";
             colGpa.Name = "colGpa";
             colGpa.ReadOnly = true;
             colGpa.Width = 55;
             colGpa.DefaultCellStyle = scoreStyle;
             colGpa.ValueType = typeof(decimal);
-            // 
-            // colClassification
-            // 
             colClassification.HeaderText = "Classification";
             colClassification.Name = "colClassification";
             colClassification.ReadOnly = true;
             colClassification.Width = 95;
-            // 
-            // colLevel
-            // 
             colLevel.HeaderText = "Warning";
             colLevel.Name = "colLevel";
             colLevel.ReadOnly = true;
             colLevel.Width = 80;
-            // 
-            // colReason
-            // 
             colReason.HeaderText = "Reason";
             colReason.Name = "colReason";
             colReason.ReadOnly = true;
             colReason.Width = 260;
             colReason.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            // 
-            // lblSummary
-            // 
             lblSummary.AutoSize = true;
             lblSummary.Location = new Point(20, 455);
             lblSummary.Name = "lblSummary";
@@ -194,9 +143,6 @@
             lblSummary.TabIndex = 7;
             lblSummary.Text = "";
             lblSummary.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            // 
-            // FormAcademicWarning
-            // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1000, 485);

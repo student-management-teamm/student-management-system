@@ -103,7 +103,6 @@ public static class GradeRules
         _ => "Poor"
     };
 
-    /// <summary>Totals a student can aim for with the final exam, from passing to an A.</summary>
     public static readonly (string Label, decimal MinTotal)[] FinalScoreTargets =
     {
         ("Pass (D)", PassMark),
@@ -112,10 +111,6 @@ public static class GradeRules
         ("A", 8.5m)
     };
 
-    /// <summary>
-    /// Lowest final exam score (in steps of 0.1) that gives at least <paramref name="targetTotal"/>
-    /// after rounding, or null when even 10 is not enough.
-    /// </summary>
     public static decimal? MinimumFinalScore(decimal attendance, decimal midterm, decimal targetTotal)
     {
         for (int step = 0; step <= 100; step++)
@@ -129,15 +124,11 @@ public static class GradeRules
         return null;
     }
 
-    // Academic warning thresholds (group assumption; change here if the school's rules differ).
     public const decimal WarningLevel1Gpa = 2.0m;
     public const decimal WarningLevel2Gpa = 1.0m;
     public const int WarningLevel1FailedCredits = 6;
     public const decimal WarningLevel2FailedShare = 0.5m;
 
-    /// <summary>
-    /// 0 = no warning, 1 = level 1, 2 = level 2 (serious), with the reasons in plain English.
-    /// </summary>
     public static int AcademicWarningLevel(decimal gpa, int gradedCredits, int failedCredits, out string reason)
     {
         List<string> reasons = new();

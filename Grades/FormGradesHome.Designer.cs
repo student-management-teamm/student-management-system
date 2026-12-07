@@ -25,9 +25,6 @@
             btnFinalNeeded = new Button();
             btnAcademicWarning = new Button();
             SuspendLayout();
-            // 
-            // lblTitle
-            // 
             lblTitle.AutoSize = true;
             lblTitle.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
             lblTitle.Location = new Point(24, 20);
@@ -35,9 +32,6 @@
             lblTitle.Size = new Size(200, 25);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "Grade Management";
-            // 
-            // btnGradeEntry
-            // 
             btnGradeEntry.Location = new Point(24, 70);
             btnGradeEntry.Name = "btnGradeEntry";
             btnGradeEntry.Size = new Size(300, 40);
@@ -45,9 +39,6 @@
             btnGradeEntry.Text = "Enter grades by class and course";
             btnGradeEntry.UseVisualStyleBackColor = true;
             btnGradeEntry.Click += btnGradeEntry_Click;
-            // 
-            // btnStudentGrades
-            // 
             btnStudentGrades.Location = new Point(24, 122);
             btnStudentGrades.Name = "btnStudentGrades";
             btnStudentGrades.Size = new Size(300, 40);
@@ -55,9 +46,6 @@
             btnStudentGrades.Text = "View student transcript and GPA";
             btnStudentGrades.UseVisualStyleBackColor = true;
             btnStudentGrades.Click += btnStudentGrades_Click;
-            // 
-            // btnGradeFilter
-            // 
             btnGradeFilter.Location = new Point(24, 174);
             btnGradeFilter.Name = "btnGradeFilter";
             btnGradeFilter.Size = new Size(300, 40);
@@ -65,9 +53,6 @@
             btnGradeFilter.Text = "Filter and search grades";
             btnGradeFilter.UseVisualStyleBackColor = true;
             btnGradeFilter.Click += btnGradeFilter_Click;
-            // 
-            // btnGradeImport
-            // 
             btnGradeImport.Location = new Point(24, 226);
             btnGradeImport.Name = "btnGradeImport";
             btnGradeImport.Size = new Size(300, 40);
@@ -75,9 +60,6 @@
             btnGradeImport.Text = "Import grades from Excel or CSV";
             btnGradeImport.UseVisualStyleBackColor = true;
             btnGradeImport.Click += btnGradeImport_Click;
-            // 
-            // btnFinalNeeded
-            // 
             btnFinalNeeded.Location = new Point(24, 278);
             btnFinalNeeded.Name = "btnFinalNeeded";
             btnFinalNeeded.Size = new Size(300, 40);
@@ -85,9 +67,6 @@
             btnFinalNeeded.Text = "Final exam score needed";
             btnFinalNeeded.UseVisualStyleBackColor = true;
             btnFinalNeeded.Click += btnFinalNeeded_Click;
-            // 
-            // btnAcademicWarning
-            // 
             btnAcademicWarning.Location = new Point(24, 330);
             btnAcademicWarning.Name = "btnAcademicWarning";
             btnAcademicWarning.Size = new Size(300, 40);
@@ -95,9 +74,6 @@
             btnAcademicWarning.Text = "Academic warnings";
             btnAcademicWarning.UseVisualStyleBackColor = true;
             btnAcademicWarning.Click += btnAcademicWarning_Click;
-            // 
-            // FormGradesHome
-            // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(350, 396);

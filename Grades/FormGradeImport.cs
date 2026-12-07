@@ -1,6 +1,5 @@
 ﻿namespace StudentManagementWinForms.Grades;
 
-
 public partial class FormGradeImport : Form
 {
     private sealed class PreviewEntry
@@ -265,7 +264,6 @@ public partial class FormGradeImport : Form
 
     private bool IsScoreColumn(int column) =>
         column == colAttendance.Index || column == colMidterm.Index || column == colFinal.Index;
-
 
     private void dgvPreview_CellValidating(object? sender, DataGridViewCellValidatingEventArgs e)
     {

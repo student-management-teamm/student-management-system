@@ -2,10 +2,6 @@
 
 namespace StudentManagementWinForms.Grades;
 
-/// <summary>
-/// Part 4 extension: search and filter all grades by class, course, result, letter grade,
-/// total score range and student code or name.
-/// </summary>
 public partial class FormGradeFilter : Form
 {
     private const string AllClasses = "(All classes)";

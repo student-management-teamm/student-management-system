@@ -39,11 +39,6 @@ public class ParsedGradeSheet
     }
 }
 
-/// <summary>
-/// Finds the student code and score columns of a grade sheet by their headings (Vietnamese or
-/// English, for example "Ma sinh vien", "CC1", "GK", "THI1" or "Student code", "Attendance",
-/// "Midterm", "Final") and reads one row per student below the headings.
-/// </summary>
 public static class GradeSheetParser
 {
     private static readonly string[] StudentCodeHeadings = { "ma sinh vien", "ma sv", "mssv", "student code", "student id", "code" };
@@ -137,7 +132,6 @@ public static class GradeSheetParser
     private static string Cell(string[] row, int column) =>
         column >= 0 && column < row.Length ? row[column].Trim() : "";
 
-    /// <summary>Lower case, no Vietnamese accents (including the letter d with stroke), single spaces: "MA SINH VIEN" with accents -> "ma sinh vien".</summary>
     public static string Normalize(string text)
     {
         string decomposed = text.Trim().ToLowerInvariant().Replace('\u0111', 'd').Normalize(NormalizationForm.FormD);

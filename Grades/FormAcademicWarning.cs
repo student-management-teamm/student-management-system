@@ -2,10 +2,6 @@
 
 namespace StudentManagementWinForms.Grades;
 
-/// <summary>
-/// Part 4 extension: lists students whose results call for an academic warning
-/// (low GPA or too many failed credits), level 2 being the more serious one.
-/// </summary>
 public partial class FormAcademicWarning : Form
 {
     private const string AllClasses = "(All classes)";

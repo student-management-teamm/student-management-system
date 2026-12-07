@@ -5,17 +5,12 @@ using System.Xml.Linq;
 
 namespace StudentManagementWinForms.Grades;
 
-/// <summary>
-/// Reads the cells of a grade sheet from an Excel workbook (.xlsx, first worksheet) or a
-/// CSV file. No extra library is needed: an .xlsx file is a zip of XML files.
-/// </summary>
 public static class GradeFileReader
 {
     private static readonly XNamespace Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static readonly XNamespace OfficeRel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     private static readonly XNamespace PackageRel = "http://schemas.openxmlformats.org/package/2006/relationships";
 
-    /// <summary>Rows of cell text; row and column positions follow the file (row 0 = first row).</summary>
     public static List<string[]> ReadRows(string path)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -136,7 +131,6 @@ public static class GradeFileReader
 
     private static string NormalizeNumber(string raw)
     {
-        // Excel stores 8.7 as 8.6999999999999993: round to 2 decimals and drop trailing zeros.
         if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
         {
             return Math.Round((decimal)value, 2).ToString("0.##", CultureInfo.InvariantCulture);

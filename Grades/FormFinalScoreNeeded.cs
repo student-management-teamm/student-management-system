@@ -2,10 +2,6 @@
 
 namespace StudentManagementWinForms.Grades;
 
-/// <summary>
-/// Part 4 extension: for students who have attendance and midterm scores but no final exam
-/// score yet, shows the lowest final score they need to pass, or to reach C, B or A.
-/// </summary>
 public partial class FormFinalScoreNeeded : Form
 {
     private readonly IGradeRepository repository;
