@@ -71,6 +71,7 @@ namespace StudentManagementWinForms
                 Text = "STUDENT\nMANAGEMENT\nSYSTEM",
                 Location = new Point(42, 151),
                 Size = new Size(270, 130),
+                BackColor = Color.Transparent,
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 25F, FontStyle.Bold)
             };
@@ -80,6 +81,7 @@ namespace StudentManagementWinForms
                 Text = "Manage student information\nin one simple workspace.",
                 Location = new Point(45, 305),
                 Size = new Size(260, 58),
+                BackColor = Color.Transparent,
                 ForeColor = Color.FromArgb(207, 222, 239),
                 Font = new Font("Segoe UI", 11F)
             };
@@ -89,6 +91,7 @@ namespace StudentManagementWinForms
                 Text = "ACADEMIC MANAGEMENT",
                 Location = new Point(45, 505),
                 Size = new Size(250, 24),
+                BackColor = Color.Transparent,
                 ForeColor = Color.FromArgb(176, 199, 224),
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
             };
@@ -331,6 +334,7 @@ namespace StudentManagementWinForms
 
             long userId = 0;
             long? lecturerId = null;
+            long? studentId = null;
             string authenticatedUsername = string.Empty;
             string role = string.Empty;
 
@@ -351,7 +355,13 @@ namespace StudentManagementWinForms
                                 FROM lecturers l
                                 WHERE l.LecturerCode = u.Username
                                 LIMIT 1
-                            ) AS LecturerID
+                            ) AS LecturerID,
+                            (
+                                SELECT s.StudentID
+                                FROM students s
+                                WHERE s.StudentCode = u.Username
+                                LIMIT 1
+                            ) AS StudentID
                         FROM users u
                         WHERE u.Username = @Username
                           AND u.PasswordHash = SHA2(@Password, 256)
@@ -380,6 +390,15 @@ namespace StudentManagementWinForms
                         {
                             lecturerId =
                                 reader.GetInt64(lecturerIdOrdinal);
+                        }
+
+                        int studentIdOrdinal =
+                            reader.GetOrdinal("StudentID");
+
+                        if (!reader.IsDBNull(studentIdOrdinal))
+                        {
+                            studentId =
+                                reader.GetInt32(studentIdOrdinal);
                         }
                     }
                 }
@@ -422,7 +441,6 @@ namespace StudentManagementWinForms
                     return;
                 }
 
-                // Giảng viên phải được liên kết với hồ sơ trong bảng lecturers.
                 if (string.Equals(
                         role,
                         "Lecturer",
@@ -440,11 +458,29 @@ namespace StudentManagementWinForms
                     return;
                 }
 
+                if (string.Equals(
+                        role,
+                        "Student",
+                        StringComparison.OrdinalIgnoreCase)
+                    && studentId == null)
+                {
+                    MessageBox.Show(
+                        "This student account is not linked to a student profile.",
+                        "Login failed",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    txtPassword.Clear();
+                    txtPassword.Focus();
+                    return;
+                }
+
                 UserSession.Start(
                     userId,
                     authenticatedUsername,
                     role,
-                    lecturerId);
+                    lecturerId,
+                    studentId);
 
                 Hide();
 
@@ -480,7 +516,9 @@ namespace StudentManagementWinForms
 
         private void lblTitle_Click(object? sender, EventArgs e)
         {
-
+        }
+        private void txtUsername_TextChanged(object? sender, EventArgs e)
+        {
         }
     }
 }

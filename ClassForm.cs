@@ -26,7 +26,7 @@ namespace StudentManagementWinForms
             lblTeacherName.BringToFront();
             lblSubject.BringToFront();
 
-            // Tránh đăng ký sự kiện nhiều lần nếu form được khởi tạo lại.
+            // Prevent duplicate event subscriptions if the form is initialized again.
             dgvClasses.CellClick -= dgvClasses_CellClick;
             dgvClasses.CellClick += dgvClasses_CellClick;
 
@@ -40,14 +40,16 @@ namespace StudentManagementWinForms
         {
             try
             {
-                using MySqlConnection connection = Database.CreateConnection();
+                using MySqlConnection connection =
+                    Database.CreateConnection();
+
                 connection.Open();
 
                 string query = @"
                     SELECT
                         C.ClassID,
-                        C.ClassName AS `Tên lớp`,
-                        COUNT(S.StudentID) AS `Sĩ số`
+                        C.ClassName AS `Class Name`,
+                        COUNT(S.StudentID) AS `Student Count`
                     FROM Classes C
                     LEFT JOIN Students S ON C.ClassID = S.ClassID
                     GROUP BY C.ClassID, C.ClassName
@@ -68,15 +70,18 @@ namespace StudentManagementWinForms
 
                 dgvStudents.DataSource = null;
 
-                lblTeacherName.Text = "Giảng viên: Chưa chọn lớp";
-                lblSubject.Text = "Môn học: Chưa chọn lớp";
-                lblDepartment.Text = "Khoa: Chưa chọn lớp";
+                lblTeacherName.Text =
+                    "Lecturer(s): No class selected";
+                lblSubject.Text =
+                    "Subject(s): No class selected";
+                lblDepartment.Text =
+                    "Department: No class selected";
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Lỗi tải danh sách lớp: " + ex.Message,
-                    "Lỗi database",
+                    "Could not load classes: " + ex.Message,
+                    "Database error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -86,15 +91,17 @@ namespace StudentManagementWinForms
         {
             try
             {
-                using MySqlConnection connection = Database.CreateConnection();
+                using MySqlConnection connection =
+                    Database.CreateConnection();
+
                 connection.Open();
 
                 string query = @"
                     SELECT
-                        StudentCode AS `Mã sinh viên`,
-                        LastName AS `Họ đệm`,
-                        FirstName AS `Tên`,
-                        DATE_FORMAT(DateOfBirth, '%d/%m/%Y') AS `Ngày sinh`
+                        StudentCode AS `Student Code`,
+                        LastName AS `Last Name`,
+                        FirstName AS `First Name`,
+                        DATE_FORMAT(DateOfBirth, '%d/%m/%Y') AS `Date of Birth`
                     FROM Students
                     WHERE ClassID = @ClassID
                     ORDER BY StudentCode;";
@@ -116,8 +123,8 @@ namespace StudentManagementWinForms
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Lỗi tải danh sách sinh viên: " + ex.Message,
-                    "Lỗi database",
+                    "Could not load students: " + ex.Message,
+                    "Database error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -127,7 +134,9 @@ namespace StudentManagementWinForms
         {
             try
             {
-                using MySqlConnection connection = Database.CreateConnection();
+                using MySqlConnection connection =
+                    Database.CreateConnection();
+
                 connection.Open();
 
                 string query = @"
@@ -163,25 +172,31 @@ namespace StudentManagementWinForms
 
                 if (table.Rows.Count == 0)
                 {
-                    lblTeacherName.Text = "Giảng viên: Chưa có dữ liệu";
-                    lblSubject.Text = "Môn học: Chưa có dữ liệu";
-                    lblDepartment.Text = "Khoa: Chưa có dữ liệu";
+                    lblTeacherName.Text =
+                        "Lecturer(s): No data available";
+                    lblSubject.Text =
+                        "Subject(s): No data available";
+                    lblDepartment.Text =
+                        "Department: No data available";
                     return;
                 }
 
                 HashSet<int> lecturerIDs = new HashSet<int>();
+
                 HashSet<string> subjectNames =
-                    new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    new HashSet<string>(
+                        StringComparer.OrdinalIgnoreCase);
 
                 StringBuilder teachers = new StringBuilder();
                 StringBuilder subjects = new StringBuilder();
 
                 foreach (DataRow row in table.Rows)
                 {
-                    // Gom giảng viên, tránh lặp tên nếu một người dạy nhiều môn.
+                    // Avoid listing the same lecturer more than once.
                     if (row["LecturerID"] != DBNull.Value)
                     {
-                        int lecturerID = Convert.ToInt32(row["LecturerID"]);
+                        int lecturerID =
+                            Convert.ToInt32(row["LecturerID"]);
 
                         if (lecturerIDs.Add(lecturerID))
                         {
@@ -201,23 +216,28 @@ namespace StudentManagementWinForms
                             if (!string.IsNullOrWhiteSpace(teacher))
                             {
                                 if (teachers.Length > 0)
+                                {
                                     teachers.Append(", ");
+                                }
 
                                 teachers.Append(teacher);
                             }
                         }
                     }
 
-                    // Gom môn học, tránh lặp tên môn.
+                    // Avoid listing duplicate subject names.
                     if (row["SubjectName"] != DBNull.Value)
                     {
-                        string subject = row["SubjectName"].ToString();
+                        string subject =
+                            row["SubjectName"].ToString();
 
                         if (!string.IsNullOrWhiteSpace(subject) &&
                             subjectNames.Add(subject))
                         {
                             if (subjects.Length > 0)
+                            {
                                 subjects.Append(", ");
+                            }
 
                             subjects.Append(subject);
                         }
@@ -225,27 +245,28 @@ namespace StudentManagementWinForms
                 }
 
                 lblTeacherName.Text = teachers.Length > 0
-                    ? "Giảng viên phụ trách: " + teachers
-                    : "Giảng viên: Chưa phân công";
+                    ? "Lecturer(s) in charge: " + teachers
+                    : "Lecturer(s): Not assigned";
 
                 lblSubject.Text = subjects.Length > 0
-                    ? "Môn học: " + subjects
-                    : "Môn học: Chưa có dữ liệu";
+                    ? "Subject(s): " + subjects
+                    : "Subject(s): No data available";
 
                 string departmentName =
                     table.Rows[0]["DepartmentName"] == DBNull.Value
                         ? ""
                         : table.Rows[0]["DepartmentName"].ToString();
 
-                lblDepartment.Text = !string.IsNullOrWhiteSpace(departmentName)
-                    ? "Khoa: " + departmentName
-                    : "Khoa: Chưa có dữ liệu";
+                lblDepartment.Text =
+                    !string.IsNullOrWhiteSpace(departmentName)
+                        ? "Department: " + departmentName
+                        : "Department: No data available";
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Lỗi tải thông tin giảng viên: " + ex.Message,
-                    "Lỗi database",
+                    "Could not load lecturer information: " + ex.Message,
+                    "Database error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -256,16 +277,23 @@ namespace StudentManagementWinForms
             DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0)
+            {
                 return;
+            }
 
             if (!dgvClasses.Columns.Contains("ClassID"))
+            {
                 return;
+            }
 
             object value =
-                dgvClasses.Rows[e.RowIndex].Cells["ClassID"].Value;
+                dgvClasses.Rows[e.RowIndex]
+                    .Cells["ClassID"].Value;
 
             if (value == null || value == DBNull.Value)
+            {
                 return;
+            }
 
             int classID = Convert.ToInt32(value);
 
@@ -282,17 +310,18 @@ namespace StudentManagementWinForms
             object sender,
             DataGridViewCellEventArgs e)
         {
-            // Để trống nếu không sử dụng sự kiện này.
         }
 
-        private void grpTeacher_Enter(object sender, EventArgs e)
+        private void grpTeacher_Enter(
+            object sender,
+            EventArgs e)
         {
-            // Để trống nếu không sử dụng sự kiện này.
         }
 
-        private void lblStudents_Click(object sender, EventArgs e)
+        private void lblStudents_Click(
+            object sender,
+            EventArgs e)
         {
-            // Để trống nếu không sử dụng sự kiện này.
         }
     }
 }
