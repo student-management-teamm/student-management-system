@@ -35,7 +35,7 @@ Run the Application
 3. Confirm that MySQL Server is running and the database connection variable is configured.
 4. Press F5 to build and run the application.
 Initial Account Format
-- Student: SV!<StudentCode>!26
-- Lecturer: GV!<LecturerCode>!26
+- Student: SV!Student_Code!26
+- Lecturer: GV!Lecturer_Code!26
 - Administrator: see the account setup in database/create_admin.sql
 Change demonstration credentials before using the application outside the coursework environment.
