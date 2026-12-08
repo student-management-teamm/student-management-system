@@ -1,5 +1,0 @@
-INSERT INTO users (Username, PasswordHash, Role, IsActive)
-SELECT 'vanh', SHA2('vanhdz!', 256), 'Admin', TRUE
-WHERE NOT EXISTS (
-    SELECT 1 FROM users WHERE Username = 'vanh'
-);
