@@ -73,7 +73,7 @@ namespace StudentManagementWinForms
                 Size = new Size(270, 130),
                 BackColor = Color.Transparent,
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 25F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 20F, FontStyle.Bold)
             };
 
             Label brandDescription = new Label
